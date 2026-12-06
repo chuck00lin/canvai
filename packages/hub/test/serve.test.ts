@@ -54,8 +54,13 @@ describe('canvai hub serve mode', () => {
     const list = (await (await fetch(`${base}/api/boards`)).json()) as {
       boards: { path: string }[]
       active: string | null
+      root: string
+      rootPath?: string
     }
     expect(list.boards.map((b) => b.path)).toEqual(['discuss/demo.canvas'])
+    // same-machine client: the sidebar gets the full root path, not just its name
+    expect(list.root).toBe(path.basename(root))
+    expect(list.rootPath?.endsWith(path.basename(root))).toBe(true)
 
     await fetch(`${base}/api/active`, {
       method: 'POST',

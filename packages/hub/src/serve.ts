@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer, WebSocket } from 'ws'
@@ -67,6 +68,18 @@ const MIME: Record<string, string> = {
   '.ico': 'image/x-icon',
   '.map': 'application/json',
   '.woff2': 'font/woff2',
+}
+
+function isLoopback(req: IncomingMessage): boolean {
+  const ip = req.socket.remoteAddress ?? ''
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1'
+}
+
+/** absolute root with the home directory shown as ~ */
+function displayPath(root: string): string {
+  const abs = path.resolve(root)
+  const home = homedir()
+  return abs === home || abs.startsWith(home + path.sep) ? '~' + abs.slice(home.length) : abs
 }
 
 /** Any repo file (for file-node rendering): jailed to the root, no dot segments. */
@@ -225,8 +238,15 @@ export async function startServe(root: string, options: ServeOptions = {}): Prom
     if (pathname === '/api/boards' && req.method === 'GET') {
       const [boards, active] = await Promise.all([listBoards(root), getActiveBoard(root)])
       // root basename: the sidebar names the repo the boards live in, so the
-      // file tree reads as "these are files in YOUR repo"
-      return sendJson(res, 200, { boards, active: active ?? null, root: path.basename(root) })
+      // file tree reads as "these are files in YOUR repo". The full path
+      // (home as ~) goes only to same-machine clients — a LAN/VPN viewer
+      // has no use for the host's directory layout.
+      return sendJson(res, 200, {
+        boards,
+        active: active ?? null,
+        root: path.basename(root),
+        rootPath: isLoopback(req) ? displayPath(root) : undefined,
+      })
     }
     if (pathname === '/api/boards' && req.method === 'POST') {
       const body = (await readJson(req)) as { path?: string }

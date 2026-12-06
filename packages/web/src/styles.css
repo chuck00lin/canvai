@@ -152,72 +152,6 @@ body {
   padding: 8px;
 }
 
-.ps-boarditem {
-  position: relative;
-  padding: 10px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  border: 1px solid transparent;
-}
-
-/* hover rules live behind (hover: hover): on iOS Safari a :hover that
-   reveals content makes the FIRST tap act as hover and swallows the click —
-   the "tap once, corners light up, tap again for the menu" field bug */
-@media (hover: hover) {
-  .ps-boarditem:hover {
-    background: #eef0f2;
-  }
-}
-
-.ps-boarditem.is-current {
-  background: #fff;
-  border-color: var(--hair);
-}
-
-.ps-boardname {
-  font-weight: 600;
-  word-break: break-all;
-}
-
-.ps-boardmeta {
-  color: var(--muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.ps-active {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 6px;
-  font-size: 12px;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.ps-active.is-active {
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.ps-newboard {
-  margin: 8px;
-  padding: 9px;
-  border: 1px dashed var(--hair);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .ps-newboard:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-}
-
 .ps-hint {
   padding: 10px 16px 14px;
   color: var(--muted);
@@ -1512,12 +1446,22 @@ body {
   }
 }
 
-/* ── board file tree: boards are .canvas files in the repo ── */
-.ps-repoline {
+/* ── explorer: boards are .canvas files in the repo (VS Code-style tree) ── */
+.ps-boards {
+  padding: 4px 0 8px;
+}
+.ps-explorer-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px 8px;
+  gap: 4px;
+  padding: 6px 8px 2px 12px;
+}
+.ps-explorer-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -1525,43 +1469,114 @@ body {
   color: var(--muted);
   cursor: help;
 }
-.ps-repoline-icon {
-  font-size: 12px;
-}
-.ps-folder {
+.ps-explorer-actions {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 8px;
-  border-radius: 6px;
+  gap: 2px;
+  flex: none;
+}
+.ps-explorer-actions button {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
   cursor: pointer;
-  font-weight: 600;
-  font-size: 13px;
-  user-select: none;
-  -webkit-user-select: none;
 }
 @media (hover: hover) {
-  .ps-folder:hover {
-    background: #eef0f2;
-  }
-  .ps-folder .ps-folder-add {
-    opacity: 0;
-  }
-  .ps-folder:hover .ps-folder-add {
-    opacity: 1;
+  .ps-explorer-actions button:hover {
+    background: rgba(122, 129, 148, 0.16);
+    color: var(--ink);
   }
 }
-.ps-folder-chevron {
-  width: 14px;
-  flex: none;
-  color: var(--muted);
+.ps-explorer-path {
+  padding: 0 12px 6px;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 11px;
-}
-.ps-folder-name {
-  flex: 1;
+  color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* the tail (repo name) matters more than the head (~/…) */
+  direction: rtl;
+  text-align: left;
+  cursor: copy;
+}
+.ps-tree {
+  min-height: 40px;
+}
+.ps-tree-children {
+  position: relative;
+}
+.ps-tree-children::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 6px;
+  left: var(--guide);
+  border-left: 1px solid #d5dade;
+  pointer-events: none;
+  z-index: 1;
+}
+/* the branch holding the open board: accent guide, like VS Code's active indent guide */
+.ps-tree-children.is-trail::before {
+  border-left-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.ps-folder,
+.ps-boarditem {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding-right: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ps-chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.12s ease;
+}
+.ps-chevron.is-open {
+  transform: rotate(90deg);
+}
+.ps-foldericon {
+  flex: none;
+  fill: #5f666e;
+}
+.ps-folder.is-trail .ps-foldericon {
+  fill: #3a4047;
+}
+.ps-folder-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.ps-folder.is-trail .ps-folder-name {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ps-folder-count {
+  flex: none;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: rgba(122, 129, 148, 0.12);
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .ps-folder-add {
   border: none;
@@ -1576,20 +1591,120 @@ body {
 .ps-folder-add:hover {
   color: var(--accent);
 }
-.ps-ext {
-  color: var(--muted);
-  font-weight: 400;
-  font-size: 11.5px;
+@media (hover: hover) {
+  .ps-folder:hover,
+  .ps-boarditem:hover {
+    background: #eceef1;
+  }
+  .ps-folder .ps-folder-add {
+    opacity: 0;
+  }
+  .ps-folder:hover .ps-folder-add {
+    opacity: 1;
+  }
+  .ps-folder:hover .ps-folder-count {
+    display: none;
+  }
 }
 
-/* board row: rename / delete / drag-move */
+/* board row: one line — icon · name.canvas · hover actions · active dot */
 .ps-boardrow {
   position: relative;
   overflow: hidden;
 }
 .ps-boarditem {
-  transition: transform 0.12s ease;
+  position: relative;
   background: var(--bg);
+  transition: transform 0.12s ease;
+}
+.ps-boarditem.is-current,
+.ps-boarditem.is-current:hover {
+  background: #e3f1ef;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.ps-fileicon {
+  flex: none;
+  color: #7a8894;
+}
+.ps-boarditem.is-current .ps-fileicon {
+  color: var(--accent);
+}
+.ps-boarditem.is-current .ps-boardname {
+  font-weight: 600;
+}
+.ps-boardname {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ps-ext {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.ps-row-actions {
+  display: flex;
+  gap: 1px;
+  flex: none;
+  opacity: 0;
+}
+@media (hover: hover) {
+  .ps-boarditem:hover .ps-row-actions {
+    opacity: 1;
+  }
+}
+.ps-row-actions button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: var(--muted);
+}
+.ps-row-actions button:hover {
+  background: rgba(122, 129, 148, 0.16);
+}
+.ps-row-actions .ps-row-delete:hover {
+  background: rgba(233, 49, 71, 0.14);
+}
+/* active board = the shared human/agent focus: a filled dot; others show a
+   hollow one on hover (always on touch) that sets it */
+.ps-activedot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+}
+.ps-activedot::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--muted);
+}
+.ps-activedot.is-active,
+.ps-activedot.is-coarse {
+  opacity: 1;
+}
+.ps-activedot.is-active::after {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+@media (hover: hover) {
+  .ps-boarditem:hover .ps-activedot {
+    opacity: 1;
+  }
+  .ps-activedot:not(.is-active):hover::after {
+    border-color: var(--accent);
+  }
 }
 .ps-swipe-actions {
   position: absolute;
@@ -1611,54 +1726,34 @@ body {
 .ps-swipe-delete {
   background: #e93147;
 }
-.ps-boardrow-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.ps-row-actions {
-  display: flex;
-  gap: 2px;
-  opacity: 0;
-}
-@media (hover: hover) {
-  .ps-boarditem:hover .ps-row-actions {
-    opacity: 1;
-  }
-}
-.ps-row-actions button {
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  font-size: 12px;
-  padding: 2px 4px;
-  border-radius: 4px;
-  color: var(--muted);
-}
-.ps-row-actions button:hover {
-  background: rgba(122, 129, 148, 0.16);
-}
-.ps-row-actions .ps-row-delete:hover {
-  background: rgba(233, 49, 71, 0.14);
-}
 .ps-rename-input {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   font: inherit;
-  font-weight: 600;
-  padding: 2px 4px;
+  padding: 1px 4px;
   border: 1px solid var(--accent);
-  border-radius: 4px;
+  border-radius: 3px;
   background: #fff;
   color: var(--ink);
 }
+.ps-ctxmenu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+}
 .ps-folder.is-droptarget,
+.ps-explorer-head.is-droptarget,
 .ps-tree.is-droptarget {
   outline: 2px dashed var(--accent);
   outline-offset: -2px;
   border-radius: 6px;
   background: rgba(8, 185, 78, 0.08);
 }
-.ps-tree {
-  min-height: 40px;
+/* touch: 26px rows are a mouse density — give fingers a real target */
+@media (pointer: coarse) {
+  .ps-folder,
+  .ps-boarditem {
+    height: 38px;
+    font-size: 14px;
+  }
 }
