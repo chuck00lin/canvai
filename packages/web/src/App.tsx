@@ -12,6 +12,7 @@ export function App() {
   const [boards, setBoards] = useState<BoardInfo[]>([])
   const [active, setActive] = useState<string | null>(null)
   const [rootName, setRootName] = useState('')
+  const [rootPath, setRootPath] = useState<string | undefined>()
   // survive reloads (mobile browsers discard background tabs freely) — don't
   // dump the user back on the active board after every resume
   const [current, setCurrent] = useState<string | null>(() => sessionStorage.getItem('ps-current'))
@@ -72,6 +73,7 @@ export function App() {
       setBoards(result.boards)
       setActive(result.active)
       setRootName(result.root ?? '')
+      setRootPath(result.rootPath)
       setOffline(false)
       setCurrent((existing) =>
         existing && result.boards.some((b) => b.path === existing)
@@ -129,7 +131,16 @@ export function App() {
 
   const newBoard = async (folder?: string) => {
     const path = window.prompt('New board path (repo-relative):', `${folder ?? 'discuss'}/topic.canvas`)
-    if (!path) return
+    if (path) await createAt(path)
+  }
+
+  // folders exist only through their boards, so a new folder starts with one
+  const newFolder = async () => {
+    const folder = window.prompt(t('explorer.folderPrompt'), 'discuss')?.trim().replace(/^\/+|\/+$/g, '')
+    if (folder) await createAt(`${folder}/untitled.canvas`)
+  }
+
+  const createAt = async (path: string) => {
     try {
       await api.createBoard(path)
       await api.setActive(path)
@@ -219,30 +230,25 @@ export function App() {
           {!phone && <Settings />}
         </header>
         <div className="ps-boards">
-          {rootName && boards.length > 0 && (
-            <div className="ps-repoline" title={t('sidebar.repoTitle')}>
-              <span className="ps-repoline-icon">▣</span> {rootName}
-            </div>
-          )}
           <BoardTree
             boards={boards}
             active={active}
             current={current}
             coarse={coarse}
+            rootName={rootName}
+            rootPath={rootPath}
             onOpen={(path) => {
               setCurrent(path)
               setDrawerOpen(false)
             }}
             onNewBoard={(folder) => void newBoard(folder)}
+            onNewFolder={() => void newFolder()}
             onDelete={(path) => void deleteBoard(path)}
             onRename={(from, to) => void renameBoard(from, to)}
           />
           {boards.length === 0 && !offline && <div className="ps-empty">{t('board.none')}</div>}
           {offline && <div className="ps-empty">{t('board.unreachable')}</div>}
         </div>
-        <button className="ps-newboard" onClick={() => void newBoard()}>
-          {t('board.new')}
-        </button>
       </aside>
       <main className="ps-main">
         {current ? (

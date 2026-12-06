@@ -69,10 +69,15 @@ const STRINGS = {
     zh: '文字走這裡，空間思考留在板上。Send＝agent 讀整張板後回覆；Note＝只記在板上不叫 agent。',
   },
 
-  'board.active': { en: 'active', zh: '啟用' },
   'board.activeTitle': { en: 'active board: the shared focus for humans and agents', zh: '啟用中的板：人與 agent 共同的焦點' },
-  'board.new': { en: '＋ new board', zh: '＋ 新板' },
+  'board.setActive': { en: 'set as active board', zh: '設為啟用中的板' },
+  'board.open': { en: 'open', zh: '開啟' },
+  'board.copyPath': { en: 'copy path', zh: '複製路徑' },
+  'board.new': { en: 'new board', zh: '新板' },
   'board.newIn': { en: 'new board in this folder', zh: '在這個資料夾新增板' },
+  'explorer.newFolder': { en: 'new folder', zh: '新資料夾' },
+  'explorer.folderPrompt': { en: 'New folder (repo-relative):', zh: '新資料夾（相對於 repo）：' },
+  'explorer.collapseAll': { en: 'collapse all folders', zh: '收合所有資料夾' },
   'board.rename': { en: 'rename', zh: '改名' },
   'board.deleteConfirm': { en: 'Delete board "{name}"? (recoverable from git history)', zh: '刪除板「{name}」？（可從 git 歷史還原）' },
   'sidebar.repoTitle': {
