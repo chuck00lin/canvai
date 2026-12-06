@@ -24,7 +24,7 @@ import {
 } from '@xyflow/react'
 import { api, type CanvasData, type Mutation } from '../api'
 import { BoardActions, Connecting, EditRequest, type BoardActionsValue, type EditRequestValue } from './actions'
-import { clipRead, clipWrite, parsePayload, type ClipCard, type ClipPayload } from './clipboard'
+import { clipFromPasteEvent, clipRead, clipWrite, parsePayload, type ClipCard, type ClipPayload } from './clipboard'
 import {
   absolutePosition,
   buildRailLookup,
@@ -905,7 +905,8 @@ function BoardInner({ path, changeSignal }: Props) {
   // ── clipboard: copy/paste shared by ⌘C/⌘V, the touch toolbar, and the
   // context menu. clipWrite/clipRead fall back to an in-app clipboard when
   // navigator.clipboard is unavailable (plain-http origins — the primary
-  // self-hosted path). Plain text from anywhere pastes as a new card.
+  // self-hosted path). Plain text from anywhere pastes as a new card; ⌘V goes
+  // through the native paste event so Obsidian Canvas cards come across too.
   const selectionRef = useRef(selection)
   selectionRef.current = selection
 
@@ -989,17 +990,31 @@ function BoardInner({ path, changeSignal }: Props) {
     [path],
   )
 
-  /** paste at `at` (flow coords: payload top-left lands there) or offset from the original spot */
+  /** paste at `at` (flow coords: payload top-left lands there) or offset from the
+   *  original spot. `source` is what a paste event already read; otherwise the
+   *  clipboard is read here. A foreign payload (Obsidian cards, whose coordinates
+   *  mean nothing on this board) is centred in the view instead. */
   const pasteClipboard = useCallback(
-    (at?: { x: number; y: number }) => {
+    (at?: { x: number; y: number }, source?: string | ClipPayload) => {
       void (async () => {
-        const text = await clipRead()
-        if (!text.trim()) return
-        const payload = parsePayload(text)
+        const read = source ?? (await clipRead())
+        const text = typeof read === 'string' ? read : ''
+        const foreign = typeof read === 'string' ? null : read
+        if (!foreign && !text.trim()) return
+        const payload = foreign ?? parsePayload(text)
         snapshot()
         try {
           if (payload) {
-            await pasteCards(payload.cards, payload.edges, at)
+            let dest = at
+            if (!dest && foreign) {
+              const c = screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
+              const minX = Math.min(...payload.cards.map((k) => k.x))
+              const minY = Math.min(...payload.cards.map((k) => k.y))
+              const maxX = Math.max(...payload.cards.map((k) => k.x + k.width))
+              const maxY = Math.max(...payload.cards.map((k) => k.y + k.height))
+              dest = { x: c.x - (maxX - minX) / 2, y: c.y - (maxY - minY) / 2 }
+            }
+            await pasteCards(payload.cards, payload.edges, dest)
           } else {
             // plain text becomes a card
             const p = at ?? screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
@@ -1137,9 +1152,6 @@ function BoardInner({ path, changeSignal }: Props) {
       } else if (event.key === 'y') {
         event.preventDefault()
         redo()
-      } else if (event.key === 'v') {
-        event.preventDefault()
-        pasteClipboard()
       } else if (event.key === 'c') {
         // only claim ⌘C when we actually copied — else the browser's own copy
         // (e.g. selected chat text) must proceed
@@ -1170,8 +1182,19 @@ function BoardInner({ path, changeSignal }: Props) {
         }
       }
     }
+    // ⌘V: let the browser fire its paste event — its DataTransfer carries
+    // custom types (Obsidian Canvas cards) that navigator.clipboard can't read
+    const onPaste = (event: ClipboardEvent) => {
+      if (inEditor(event.target)) return
+      event.preventDefault()
+      pasteClipboard(undefined, clipFromPasteEvent(event.clipboardData))
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('paste', onPaste)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('paste', onPaste)
+    }
   }, [copyCards, pasteClipboard, duplicateSelection, groupSelection, undo, redo, mutate, fitView])
 
   // rail draw tool: one stroke on the canvas becomes a rail — direction locks
